@@ -14,6 +14,7 @@ const { buscarCep, CIDADES } = require('../services/cep');
 const { consultarViabilidade } = require('../services/viabilidade');
 const pedidos = require('../services/pedidos');
 const intents = require('./intents');
+const nlu = require('./nlu');
 
 const { brl, velocidade } = M;
 const C = cat.contatos;
@@ -32,22 +33,12 @@ function norm(t) {
     .trim();
 }
 
-// Resolve a escolha do usuário: payload do botão, número da opção ou texto parecido com o rótulo.
-function pick(inp, options) {
-  if (inp.payload) return options.some((o) => o.id === inp.payload) ? inp.payload : null;
-  const n = norm(inp.text);
-  if (!n) return null;
-  if (/^\d+$/.test(n) && options[Number(n) - 1]) return options[Number(n) - 1].id;
-  const exact = options.find((o) => norm(o.label) === n || norm(o.id) === n);
-  if (exact) return exact.id;
-  if (n.length >= 3) {
-    const partial = options.find((o) => norm(o.label).includes(n));
-    if (partial) return partial.id;
-  }
-  return null;
-}
+// Resolve a escolha do usuário: botão, número, ordinal, sinônimo, sim/não ou texto
+// parecido com o rótulo (tolerando erros de digitação). Regras em nlu.js.
+const pick = (inp, options) => nlu.escolher(inp, options);
 
-const NAO_ENTENDI = () => M.text('Não entendi 🤔 Toque em uma das opções abaixo (ou digite o número dela).', { typingMs: 1000 });
+// Marcador de "não entendi": o motor troca por uma ajuda específica da etapa (ver ajudaDaEtapa).
+const NAO_ENTENDI = () => ({ ...M.text('Não entendi 🤔 Toque em uma das opções abaixo (ou digite o número dela).', { typingMs: 1000 }), generico: true });
 
 function choiceNode({ prompt, options, onPick, ...rest }) {
   return {
@@ -60,7 +51,7 @@ function choiceNode({ prompt, options, onPick, ...rest }) {
       const opts = typeof options === 'function' ? options(s) : options;
       const id = pick(inp, opts);
       if (!id) return retry(NAO_ENTENDI());
-      return onPick(s, id);
+      return onPick(s, id, inp);
     },
   };
 }
@@ -203,11 +194,17 @@ nodes.inicio = choiceNode({
     msgs.push(M.buttons('Como posso te ajudar hoje?', nodes.inicio.options));
     return msgs;
   },
-  onPick(s, id) {
+  onPick(s, id, inp) {
     // Cada jornada começa limpa (mantém só a saudação).
     s.data = { greeted: true };
     s.history = ['inicio'];
-    if (id === 'contratar') return go('perfil');
+    if (id === 'contratar') {
+      // "internet pra minha casa" / "pra minha loja": já responde o perfil e pula a pergunta.
+      const falaDoLugar = inp && !inp.payload && /\b(casa|residencia|apartamento|apto|lar|familia|empresa|loja|lojinha|comercio|escritorio|negocio|cnpj|mei|firma|consultorio|mercado)\b/.test(nlu.norm(inp.text));
+      const perfil = falaDoLugar ? nlu.escolher({ text: inp.text }, nodes.perfil.options) : null;
+      if (perfil) return nodes.perfil.onPick(s, perfil);
+      return go('perfil');
+    }
     if (id === 'planos') return go('catalogo');
     return go('cliente');
   },
@@ -382,12 +379,20 @@ nodes.numero = {
   enter: () => [M.buttons('E o *número*?', [{ id: 'sn', label: 'Sem número (S/N)' }])],
   onInput(s, inp) {
     const t = String(inp.text || '').trim();
-    if (inp.payload === 'sn' || /^s\/?n$/i.test(t)) {
+    const n = norm(t);
+    if (inp.payload === 'sn' || /^s\/?n$/i.test(t) || /\b(sem numero|nao tem numero|s\/n)\b/.test(n)) {
       s.data.endereco.numero = 'S/N';
       return go('complemento');
     }
-    if (!/^\d{1,6}\s?[a-zA-Z]?$/.test(t)) return retry(M.text('Digite só o número, por exemplo *120*, ou toque em *Sem número*.'));
-    s.data.endereco.numero = t.replace(/\s/g, '').toUpperCase();
+    // "120", "é o 120", "nº 120 B", "120 apto 3", "numero 45, casa dos fundos"
+    const m = t.match(/(?:^|\s|n[º°o.]?\s*|numero\s*|número\s*)(\d{1,6})(?:\s?([A-Za-z])(?![A-Za-z]))?(?:[\s,;-]+(.+))?$/i);
+    if (!m) return retry(M.text('Digite só o número, por exemplo *120*, ou toque em *Sem número*.'));
+    s.data.endereco.numero = `${m[1]}${m[2] ? m[2].toUpperCase() : ''}`;
+    const resto = (m[3] || '').trim();
+    if (resto && /\b(ap(to|artamento)?|bloco|bl|casa|sala|fundos|andar|lote|torre|cj|conjunto|loja|kit)\b/i.test(resto)) {
+      s.data.endereco.complemento = resto.slice(0, 60);
+      return go('zona', M.text(`Anotei: nº *${s.data.endereco.numero}*, ${s.data.endereco.complemento}. 👍`));
+    }
     return go('complemento');
   },
   kindRetry: 'reenter',
@@ -400,7 +405,7 @@ nodes.complemento = {
   enter: () => [M.buttons('Tem *complemento*? (apto, bloco, sala...) Digite ou toque abaixo:', [{ id: 'sem', label: 'Sem complemento' }])],
   onInput(s, inp) {
     const t = String(inp.text || '').trim();
-    if (inp.payload === 'sem' || ['nao', 'sem', 'nenhum', 'n'].includes(norm(t))) {
+    if (inp.payload === 'sem' || ['nao', 'sem', 'nenhum', 'n', 'nao tem', 'nao possui', 'sem complemento', 'nada', 'e casa', 'casa', 'nao precisa'].includes(norm(t)) || nlu.ehNao(t)) {
       s.data.endereco.complemento = '';
     } else {
       if (t.length > 60) return retry(M.text('Complemento muito longo, pode resumir? (até 60 caracteres)'));
@@ -600,13 +605,41 @@ nodes.recomendacao = {
   },
   onInput(s, inp) {
     const viaveis = planosViaveis(s.data.viab.maxMega);
-    const id = pick(inp, viaveis.map((p) => ({ id: p.id, label: p.nome })));
-    if (!id) return retry(M.text('Toque em *Escolher* em um dos planos acima, ou digite o nome do plano. 🙂'));
+    const id = escolherPlano(inp, viaveis, s.data.recomendado) || pick(inp, viaveis.map((p) => ({ id: p.id, label: p.nome })));
+    if (!id) return retry(NAO_ENTENDI());
     s.data.plano = id;
     return go(prepararUpsell(s, 'internet') ? 'upsell' : 'adicionais', M.text(`Perfeito! *${internetById(id).nome}* selecionado ✅`));
   },
   kindRetry: 'say',
 };
+
+// Entende "o de 600", "1 giga", "o mais barato", "o recomendado", "o play de 400", "gamer"…
+function escolherPlano(inp, planos, recomendadoId) {
+  if (inp.payload || !inp.text) return null;
+  const n = norm(inp.text);
+  if (/\b(recomendad[oa]|indicad[oa]|esse que (voce|vc) (indicou|recomendou)|o seu|sugerid[oa]|o primeiro)\b/.test(n) && planos.some((p) => p.id === recomendadoId)) return recomendadoId;
+  if (/\b(mais barat[oa]|mais em conta|menor preco|mais simples|mais economic[oa])\b/.test(n)) return [...planos].sort((a, b) => a.preco - b.preco)[0].id;
+  if (/\b(mais rapid[oa]|mais veloz|melhor (plano|de todos)|mais complet[oa]|top de linha|o mais caro)\b/.test(n)) return [...planos].sort((a, b) => b.mega - a.mega || b.preco - a.preco)[0].id;
+
+  let mega = null;
+  if (/\b(1|um)\s?(giga|gb|g)\b|\b1000\b|\bgiga\b|\bmil\b/.test(n)) mega = 1000;
+  else {
+    const num = n.match(/\b(400|600)\b/);
+    if (num) mega = Number(num[1]);
+  }
+  const familias = { play: /\bplay\b/, prime: /\bprime\b/, gamer: /\b(gamer|game|jogo)/, residencial: /\bresidencial\b/ };
+  const fam = Object.keys(familias).find((f) => familias[f].test(n));
+  const combo = /\bcombo\b/.test(n);
+  let cands = planos.filter((p) => (mega ? p.mega === mega : true) && (fam ? p.familia === fam : true));
+  const soCombo = cands.filter((p) => /combo/i.test(p.nome));
+  if (combo && soCombo.length) cands = soCombo;
+  if (!mega && !fam) return null;
+  if (!cands.length) return null;
+  if (cands.length === 1) return cands[0].id;
+  // Vários com a mesma velocidade: prefere o recomendado; senão o mais barato.
+  if (cands.some((p) => p.id === recomendadoId)) return recomendadoId;
+  return [...cands].sort((a, b) => a.preco - b.preco)[0].id;
+}
 
 // ----- upsell -----
 
@@ -1435,7 +1468,95 @@ const DESVIOS = {
 const RESPOSTAS_RAPIDAS = {
   loja: () => M.text(`📍 Nossa sede fica na ${C.endereco}.\nAtendimento também pelo 📞 ${C.telefone} e pelo WhatsApp ${C.whatsappVendas}.`),
   condicoes: () => M.text('Boa pergunta! 📝 Taxa de instalação, fidelidade e prazo variam conforme a região e a campanha do momento. Nossa equipe confirma tudo com você antes de ativar, sem surpresas.'),
+  teste: () => M.text(`Pode ficar tranquilo! 😉 Todos os planos de internet têm *${cat.internetInfo.testeGratisDias} dias de teste sem compromisso*.`),
+  instalacao: () => M.text('🛠️ Depois de confirmar o pedido, você mesmo escolhe o dia da instalação entre os *próximos dias úteis*, de *manhã* ou à *tarde*. No dia, nosso técnico vai até você.'),
+  fibra: () => M.text('Nossa internet é *100% fibra óptica* e *simétrica*: a velocidade de *upload* (enviar) é igual à de *download* (baixar). 🚀 Faz diferença em videochamada, backup na nuvem e live.'),
+  wifi: () => {
+    const casaToda = cat.internet.filter((p) => (p.extras || []).some((e) => /casa toda/i.test(e))).map((p) => p.nome);
+    return M.text(`📶 Todos os planos vêm com *Modem Wi-Fi 6*.${casaToda.length ? ` Para cobrir a casa inteira, os planos com *Wi-Fi na casa toda* são: ${casaToda.join(', ')}.` : ''}`);
+  },
+  pagamento: () => M.text('💳 Você pode pagar por *boleto*, *débito automático* ou *PIX*. A escolha é feita no fim do pedido, junto com o dia de vencimento.'),
+  promocao: () => M.text('🎉 As promoções mudam conforme a cidade e a época. Quando houver uma vigente no seu endereço, nossa equipe aplica antes de ativar. 😉'),
+  cobertura: (s) => M.text(s.node === 'cep' ? 'Consigo conferir agora mesmo! 📍 É só me mandar o *CEP* do endereço.' : 'Eu confiro a cobertura pelo *CEP* do endereço, na hora. 📍'),
+  ip: () => {
+    const comIp = cat.internet.filter((p) => (p.extras || []).some((e) => /ip p[uú]blico/i.test(e))).map((p) => p.nome);
+    return M.text(comIp.length ? `🎮 Os planos com *IP Público* são: ${comIp.join(', ')}.` : 'Sobre IP público, nossa equipe confirma as condições para o seu caso. 🙂');
+  },
+  diferenca: () => {
+    const fam = {};
+    for (const p of cat.internet) (fam[p.familia] = fam[p.familia] || new Set()) && p.extras.forEach((e) => fam[p.familia].add(e));
+    const nomes = { residencial: 'Residencial / Combo', play: 'Play', prime: 'Prime', gamer: 'Gamer' };
+    const linhas = Object.entries(fam).map(([f, ex]) => `• *${nomes[f] || f}*: ${[...ex].filter((e) => e !== 'Modem Wi-Fi 6').join(', ') || 'internet + Modem Wi-Fi 6'}`);
+    return M.text(`Os planos mudam nos benefícios incluídos 👇\n${linhas.join('\n')}\n\nTodos têm Modem Wi-Fi 6 e upload igual ao download.`);
+  },
+  recomendacao: (s) => M.text(s.node === 'recomendacao'
+    ? 'O plano que eu indico pra você está com a etiqueta ⭐ *Recomendado*, primeiro da lista. 😉'
+    : 'Eu te indico o plano ideal já já! Só preciso do endereço e de saber como você usa a internet. 😉'),
+  produto_tv: () => M.text(`📺 Temos TV a partir de *${brl(Math.min(...cat.tv.map((t) => t.preco)))}/mês* no combo, com app grátis. ${cat.tv.length} pacotes, até ${Math.max(...cat.tv.map((t) => t.canais))} canais. Te mostro assim que escolher a internet.`),
+  produto_movel: () => M.text(`📱 Temos planos móveis 5G a partir de *${brl(Math.min(...cat.movel.map((m) => m.preco)))}/mês*, com ligações e SMS ilimitados. Te mostro depois de escolher a internet.`),
 };
+
+// Pedidos de TV ou móvel quando o plano já foi escolhido: leva direto para a escolha.
+const ETAPAS_DE_ADICIONAIS = new Set(['adicionais', 'adicionais_menu', 'nobreak', 'oferta_camera', 'resumo']);
+
+// Papo social: responde de forma simpática e devolve o cliente ao mesmo passo.
+const RESPOSTAS_CONVERSA = {
+  saudacao: (s) => (s.node === 'inicio' ? 'Oi! 😊 Que bom ter você aqui.' : 'Oi! 😊 Tô aqui, vamos continuar?'),
+  agradecimento: () => 'Imagina, é um prazer ajudar! 💙',
+  tudo_bem: () => 'Tudo ótimo por aqui, obrigado por perguntar! 😄',
+  robo: () => 'Sou o *Coprelito*, o assistente virtual da Coprel Telecom 🤖💙 Respondo na hora e te ajudo do começo ao fim.',
+  quem: () => 'Eu sou o *Coprelito*, o assistente virtual da Coprel Telecom! 🤖💙',
+  risada: () => '😄',
+  elogio: () => 'Que bom que você está gostando! 😄',
+  ofensa: () => 'Desculpa se eu não fui claro. 🙏 Vou tentar explicar melhor:',
+};
+
+// O que cada etapa espera, para o "não entendi" explicar em vez de só repetir.
+const AJUDA = {
+  inicio: 'Me conta o que você precisa: *contratar internet*, *ver os planos* ou se *já é cliente*.',
+  catalogo: 'Qual tipo de plano: *internet*, *TV*, *móvel*, *fixo* ou *empresas*?',
+  catalogo_cat: 'Toque em *Escolher* num plano, ou escreva *quero contratar* ou *outra categoria*.',
+  perfil: 'É pra *casa* ou pra *empresa*? Pode responder com uma palavra só. 🙂',
+  cep: 'Me manda o CEP com 8 números, tipo *99010-100*. Se não souber, toque em *Não sei o CEP*.',
+  cidade: 'Escreva o nome da cidade (ex.: *Passo Fundo*) ou toque em *Ver cidades*.',
+  cep_confirma: 'O endereço está certo? Responda *sim* ou *não*.',
+  numero: 'Só o número da casa, por exemplo *120*. Se não tiver, escreva *sem número*.',
+  zona: 'Fica na *cidade* ou no *interior*?',
+  viab_rural: 'Quer saber do *satélite* ou *tentar outro endereço*?',
+  viab_fora: 'Quer entrar na *lista de espera* ou *tentar outro endereço*?',
+  uso: 'Me fala do seu jeito como usa a internet: *Netflix*, *jogos*, *WhatsApp*, *home office*… 🙂',
+  pessoas: 'Quantas pessoas moram aí? Pode mandar só o número, tipo *3*.',
+  recomendacao: 'Toque em *Escolher* num plano, ou escreva a velocidade (ex.: *quero o de 600*), *o recomendado* ou *o mais barato*.',
+  upsell: 'Quer trocar? Responda *sim* ou *não*. 🙂',
+  nobreak: 'Quer incluir o nobreak? Responda *sim* ou *não*.',
+  oferta_camera: 'Tem interesse nas câmeras? Responda *sim* ou *não*.',
+  camera: 'Quantas câmeras? Mande o número, tipo *2*, ou *agora não*.',
+  adicionais: 'Escreva *continuar* para seguir, ou o que quer incluir: *TV*, *móvel* ou *fixo*.',
+  adicionais_menu: 'Escolha na lista ou escreva: *TV*, *móvel*, *fixo* ou *continuar*.',
+  tv: 'Escreva o nome do pacote (ex.: *Light*, *Top*) ou *sem TV*.',
+  tv_extras: 'Marque os pacotes e toque em *Confirmar*, ou responda *não*.',
+  movel: 'Escreva o plano (ex.: *Fit* ou *25 GB*) ou *sem móvel*.',
+  fixo: 'Quer o telefone fixo? Responda *sim* ou *não*.',
+  downsell: 'Escolha uma das opções para baixar o valor, ou *manter meu pedido*.',
+  resumo: 'Está tudo certo? Escreva *confirmar*, ou o que quer mudar: *plano*, *adicionais* ou *endereço*.',
+  agenda: 'Toque em *Ver horários* e escolha o dia e o período.',
+  pagamento: 'Como prefere pagar: *boleto*, *débito automático* ou *PIX*?',
+  vencimento: 'Qual dia de vencimento: *5*, *10*, *15* ou *20*?',
+  pj_porte: 'Qual o porte: *MEI*, *pequena*, *média* ou *grande*?',
+  pj_func: 'Quantos funcionários, mais ou menos? Pode mandar só o número.',
+  pj_sugestao: 'Quer *falar com um consultor* para receber a proposta?',
+  pj_horario: 'Melhor horário para o consultor ligar: *manhã*, *tarde* ou *qualquer horário*?',
+  cliente: 'Posso ajudar com *2ª via*, *suporte* ou *mudar de plano*.',
+  desvio: 'Escreva *continuar* para voltar de onde parou, ou *menu*.',
+};
+
+const INTRO_NAO_ENTENDI = ['Hmm, não peguei essa. 🤔', 'Opa, acho que me perdi aqui. 😅', 'Desculpa, não consegui entender. 🙏'];
+
+function ajudaDaEtapa(s) {
+  const intro = INTRO_NAO_ENTENDI[(Math.max(1, s.misses || 1) - 1) % INTRO_NAO_ENTENDI.length];
+  const dica = AJUDA[s.node] || 'Toque em uma das opções abaixo, ou escreva com as suas palavras. 🙂';
+  return M.text(`${intro} ${dica}`, { typingMs: 1000 });
+}
 
 function desvioOpts(s) {
   const d = DESVIOS[s.data.desvio] || DESVIOS.nao_entendi;
@@ -1500,9 +1621,36 @@ async function tratarForaDoRoteiro(s, inp, out) {
     return true;
   }
 
+  // "Quero TV também" com o plano já escolhido: vai direto para a escolha.
+  if ((intent === 'produto_tv' || intent === 'produto_movel') && s.data.plano && s.data.perfil !== 'pj' && ETAPAS_DE_ADICIONAIS.has(s.node)) {
+    await enterNode(s, intent === 'produto_tv' ? 'tv' : 'movel', out);
+    return true;
+  }
+
   if (intent && intents.INFORMATIVAS.has(intent)) {
-    out.push(RESPOSTAS_RAPIDAS[intent]());
+    out.push(RESPOSTAS_RAPIDAS[intent](s));
     if (s.node !== 'inicio' && !SEM_RETOMADA.has(s.node)) out.push(M.text('Agora, voltando ao que estávamos vendo… 👇'));
+    await reapresentar(s, out);
+    return true;
+  }
+
+  // Papo social ("oi", "obrigado", "é robô?"…): responde e segue do mesmo ponto.
+  const papo = intent ? null : nlu.conversa(inp.text);
+  if (papo === 'despedida') {
+    out.push(M.text('Até mais! 👋 Quando quiser continuar, é só mandar uma mensagem por aqui. 💙'));
+    return true;
+  }
+  if (papo === 'espera') {
+    out.push(M.text('Sem pressa! Fico aqui te esperando. ⏳'));
+    return true;
+  }
+  if (papo === 'ajuda') {
+    out.push(M.text(`Claro, te explico! 🙂 ${AJUDA[s.node] || 'Toque em uma das opções abaixo, ou escreva com as suas palavras.'}`));
+    await reapresentar(s, out);
+    return true;
+  }
+  if (papo && RESPOSTAS_CONVERSA[papo]) {
+    out.push(M.text(RESPOSTAS_CONVERSA[papo](s)));
     await reapresentar(s, out);
     return true;
   }
@@ -1526,6 +1674,12 @@ async function tratarForaDoRoteiro(s, inp, out) {
 async function reapresentar(s, out) {
   const node = nodes[s.node];
   const again = await node.enter(s);
+  if (!Array.isArray(again) && again.next) {
+    // etapa que encadeia em outra (ex.: adicionais -> oferta pendente)
+    out.push(...(again.messages || []));
+    await enterNode(s, again.next, out);
+    return;
+  }
   const msgs = Array.isArray(again) ? again : again.messages || [];
   const interativas = msgs.filter((m) => m.type !== 'text' && m.type !== 'status');
   out.push(...(interativas.length ? interativas : msgs));
@@ -1606,7 +1760,17 @@ async function handle(s, input = {}) {
   }
 
   // Passos que aceitam texto livre (nome, rua…) não "falham": checa antes se é um pedido fora do roteiro.
-  if (TEXTO_LIVRE.has(s.node) && !inp.payload && inp.text.split(/\s+/).length >= 3 && intents.detectar(n)) {
+  const palavras = inp.text.split(/\s+/).filter(Boolean).length;
+  const ehPapo = palavras <= 4 && nlu.conversa(inp.text);
+  if (TEXTO_LIVRE.has(s.node) && !inp.payload && ((palavras >= 3 && intents.detectar(n)) || ehPapo)) {
+    await tratarForaDoRoteiro(s, inp, out);
+    return { messages: out, input: inputHint(s) };
+  }
+
+  // Pedidos fortes (suporte, fatura, cancelamento…) valem antes das opções da etapa,
+  // para "minha internet tá lenta" não cair numa opção parecida por acaso.
+  const forte = !inp.payload && intents.detectar(n);
+  if (forte && DESVIOS[forte] && !['cliente', 'desvio'].includes(s.node)) {
     await tratarForaDoRoteiro(s, inp, out);
     return { messages: out, input: inputHint(s) };
   }
@@ -1615,7 +1779,8 @@ async function handle(s, input = {}) {
   if (r.retry && (await tratarForaDoRoteiro(s, inp, out))) {
     return { messages: out, input: inputHint(s) };
   }
-  out.push(...(r.say || []));
+  // Troca o "não entendi" genérico por uma ajuda específica da etapa.
+  out.push(...(r.say || []).filter(Boolean).map((m) => (m.generico ? ajudaDaEtapa(s) : m)));
   if (r.go) {
     s.misses = 0;
     await enterNode(s, r.go, out);

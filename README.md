@@ -68,6 +68,19 @@ Se o cliente escrever algo que não é venda, o Coprelito reconhece e direciona 
 
 Em todos os casos há o botão **Continuar de onde parei** (ou **Menu principal**). Cada encaminhamento é gravado em `data/pedidos.json` (`tipo: "encaminhamento"`), com o motivo, a mensagem e a etapa em que o cliente estava.
 
+## Entendimento de texto (sem IA)
+
+O arquivo `api/lib/engine/nlu.js` faz o bot entender o cliente escrevendo do jeito dele, só com regras:
+
+- **Sinônimos por opção** (`SINONIMOS`): "lojinha" → empresa, "free fire" → jogos, "pode ser" → sim. Para ensinar uma frase nova, basta acrescentar na lista.
+- **Erros de digitação**: "qeuro asinar" e "jgos" são entendidos (distância de edição).
+- **Números e ordinais**: "moramos em 4", "três pessoas", "a segunda", "só eu".
+- **Plano por texto**: "quero o de 600", "1 giga", "o mais barato", "o recomendado", "prime".
+- **Dados no meio da frase**: "meu cep é 99010-100", "120 apto 3", "meu nome é…", "nasci em 15 de março de 1990", e-mail e celular em frases.
+- **Papo social**: oi, obrigado, "é robô?", tchau, risadas. Responde e continua da mesma etapa.
+- **Dúvidas frequentes** (`intents.js`): fidelidade, teste de 30 dias, instalação, fibra/upload, Wi-Fi, pagamento, promoção, cobertura, IP público, diferença entre planos, TV e móvel.
+- **Quando não entende**, explica o que a etapa espera (mapa `AJUDA` em `flow.js`), variando a frase.
+
 ## Ofertas: upsell, cross-sell e downsell
 
 | Tipo | Quando acontece | Exemplo |

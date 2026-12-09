@@ -2,8 +2,15 @@
 
 const digits = (s) => String(s || '').replace(/\D/g, '');
 
+// Os validadores aceitam o dado no meio de uma frase ("meu cep é 99010-100"),
+// procurando o padrão dentro do texto antes de olhar só os dígitos.
+const achar = (value, re) => {
+  const m = String(value || '').match(re);
+  return m ? m[0] : String(value || '');
+};
+
 function cpf(value) {
-  const d = digits(value);
+  const d = digits(achar(value, /\d{3}\.?\d{3}\.?\d{3}[-.\s]?\d{2}/));
   if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return null;
   for (let t = 9; t < 11; t++) {
     let sum = 0;
@@ -15,7 +22,7 @@ function cpf(value) {
 }
 
 function cnpj(value) {
-  const d = digits(value);
+  const d = digits(achar(value, /\d{2}\.?\d{3}\.?\d{3}\/?\d{4}[-.\s]?\d{2}/));
   if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return null;
   const calc = (len) => {
     const weights = len === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
@@ -28,25 +35,45 @@ function cnpj(value) {
 }
 
 function cep(value) {
-  const d = digits(value);
+  const d = digits(achar(value, /\b\d{5}[-.\s]?\d{3}\b/));
   return d.length === 8 && !/^0{8}$/.test(d) ? d : null;
 }
 
 function celular(value) {
-  const d = digits(value).replace(/^55(?=\d{10,11}$)/, '');
+  const d = digits(achar(value, /(\+?55[\s-]?)?\(?\d{2}\)?[\s-]?9?\s?\d{4}[\s-]?\d{4}/)).replace(/^55(?=\d{10,11}$)/, '');
   if (d.length !== 10 && d.length !== 11) return null;
   if (Number(d.slice(0, 2)) < 11) return null;
   return d;
 }
 
 function email(value) {
-  const v = String(value || '').trim().toLowerCase();
+  const v = achar(value, /[^\s@:;,<>()]+@[^\s@:;,<>()]+\.[^\s@:;,<>()]{2,}/)
+    .trim()
+    .toLowerCase()
+    .replace(/[.,;!?]+$/, '');
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? v : null;
 }
 
-// dd/mm/aaaa, data real e maior de 18 anos. Retorna ISO (aaaa-mm-dd) ou null.
+const MESES = {
+  janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12,
+  jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12,
+};
+
+// Aceita 15/03/1990, 15-03-1990, 15031990, "15 de março de 1990" e a data no meio da frase.
+function textoData(value) {
+  const t = String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const ext = t.match(/(\d{1,2})\s*(?:de\s+)?([a-z]{3,9})\.?\s*(?:de\s+)?(\d{4})/);
+  if (ext && MESES[ext[2]]) return `${ext[1]}/${MESES[ext[2]]}/${ext[3]}`;
+  const sep = t.match(/\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/);
+  if (sep) return sep[0];
+  const junto = t.match(/\b(\d{2})(\d{2})(\d{4})\b/);
+  if (junto) return `${junto[1]}/${junto[2]}/${junto[3]}`;
+  return t.trim();
+}
+
+// dd/mm/aaaa, data real e maior de 18 anos. Retorna ISO (aaaa-mm-dd) ou { erro }.
 function nascimento(value, hoje = new Date()) {
-  const m = String(value || '').trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  const m = textoData(value).match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
   if (!m) return { erro: 'formato' };
   const [, dd, mm, yyyy] = m.map(Number);
   const dt = new Date(yyyy, mm - 1, dd);
@@ -58,8 +85,19 @@ function nascimento(value, hoje = new Date()) {
   return { iso: `${yyyy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}` };
 }
 
+// Tira "meu nome é", "me chamo", "sou a"… e a pontuação do fim.
+function limparNome(value) {
+  return String(value || '')
+    .trim()
+    .replace(/^(ol[aá]|oi)[,!.\s]+/i, '')
+    .replace(/^(o\s+)?(meu\s+nome\s+(completo\s+)?(é|e|eh)|me\s+chamo|eu\s+sou\s+(o|a)|sou\s+(o|a)|nome\s*:)\s*/i, '')
+    .replace(/[.!,;]+$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function nomeCompleto(value) {
-  const v = String(value || '').trim().replace(/\s+/g, ' ');
+  const v = limparNome(value);
   if (!/^[A-Za-zÀ-ÿ' ]+$/.test(v)) return null;
   const partes = v.split(' ').filter((p) => p.length >= 2);
   return partes.length >= 2 ? v : null;
@@ -72,4 +110,4 @@ const fmt = {
   celular: (d) => (d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`),
 };
 
-module.exports = { cpf, cnpj, cep, celular, email, nascimento, nomeCompleto, digits, fmt };
+module.exports = { cpf, cnpj, cep, celular, email, nascimento, nomeCompleto, limparNome, digits, fmt };

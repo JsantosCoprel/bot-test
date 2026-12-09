@@ -7,6 +7,11 @@
 
 const INTENTS = [
   {
+    // vem antes de "cancelamento": "se eu não gostar, posso cancelar?" é dúvida de venda
+    id: 'teste',
+    re: /(se|caso) (eu )?nao gostar|teste gratis|testar (a internet|o plano|antes)|periodo de teste|dias de teste|\b30 dias\b|garantia de satisfacao|posso testar/,
+  },
+  {
     id: 'cancelamento',
     re: /\bcancel(ar|amento|o|e|a)\b|rescind|rescisao|encerrar (o |meu )?(contrato|plano|servico)|quero sair da coprel|desistir do plano/,
   },
@@ -19,7 +24,7 @@ const INTENTS = [
     re: new RegExp(
       [
         'sem (internet|sinal|conexao|net|wi-?fi|tv|linha)',
-        '(internet|net|conexao|wi-?fi|sinal)( (ta|esta|tá|fica|vive|so))? (caiu|cai|caindo|lent[ao]|ruim|oscilando|travando|parou|fraca?|instavel)',
+        '(internet|net|conexao|wi-?fi|sinal)( (ta|esta|tá|fica|vive|so|anda))?( (muito|meio|bem|super|mt))? (caiu|cai|caindo|lent[ao]|ruim|oscilando|travando|parou|fraca?|instavel|horrivel|pessima)',
         '(internet|net|wi-?fi|tv|telefone|linha|modem|roteador)( ainda)? nao (funciona|pega|conecta|liga|esta funcionando|ta funcionando)',
         '(modem|roteador|onu).{0,20}(piscando|vermelh|apagad|desligad|queim|nao liga)',
         '(luz|led) vermelh',
@@ -50,12 +55,56 @@ const INTENTS = [
   },
   {
     id: 'condicoes',
-    re: /fidelidade|multa|taxa de (instalacao|adesao)|instalacao (e |eh )?(gratis|gratuita|paga|cobrada)|tem contrato|prazo de instalacao|quanto tempo (pra|para) instalar/,
+    re: /fidelidade|multa|taxa de (instalacao|adesao)|instalacao (e |eh )?(gratis|gratuita|paga|cobrada)|tem contrato/,
+  },
+  {
+    id: 'instalacao',
+    re: /(quanto tempo|quando|demora|prazo|quantos dias).{0,25}(instal|ligar|ativar|funcionar|chegar)|prazo de instalacao|tecnico (vem|vai|instala)|agendar (a )?instalacao|como (e|eh|funciona) a instalacao/,
+  },
+  {
+    id: 'fibra',
+    re: /simetric|o que (e|eh|significa) (a )?fibra|fibra optica (e|eh)|upload|download (e|igual|=)|velocidade de envio/,
+  },
+  {
+    id: 'wifi',
+    re: /roteador|modem (e|eh|vem|incluso|gratis|emprestado)|vem (com )?(o )?(modem|roteador)|mesh|repetidor|wi-?fi (6|na casa toda|pega|alcanc|em todos|no quarto|forte|bom|e bom)|alcance do wi-?fi/,
+  },
+  {
+    id: 'pagamento',
+    re: /cartao|credito|formas? de pagamento|como (eu )?(pago|pagar|faco pra pagar)|como (e|eh|funciona) o pagamento|aceita(m)? pix|pagar com|debito em conta/,
+  },
+  {
+    id: 'promocao',
+    re: /promoc|\bpromo\b|black friday|cupom|campanha|tem (alguma )?oferta/,
+  },
+  {
+    id: 'cobertura',
+    re: /\batendem?\b.{0,20}\b(em|no|na|minha|meu|ai|aqui|cidade|bairro|interior)\b|cobertura|tem (internet|fibra|coprel) (em|no|na|ai|aqui|pra)|chega (ai|aqui|em|no|na|ate)|tem disponibilidade/,
+  },
+  {
+    id: 'ip',
+    re: /\bip (publico|fixo|valido|dedicado)\b/,
+  },
+  {
+    id: 'diferenca',
+    re: /coprel play|biblioteca digital|coprel security|diferenca (entre|do|de|dos)|o que (e|eh|vem) (no|o|nos|com o) (play|prime|combo|gamer)|o que (tem|inclui) (no|o) plano/,
+  },
+  {
+    id: 'recomendacao',
+    re: /quantos mega|qual (plano|velocidade) (e|eh|seria|fica) (melhor|ideal|bom)|qual (voce|vc) (recomenda|indica)|o que (voce|vc) (recomenda|indica)|me (indica|recomenda)|qual o melhor plano/,
+  },
+  {
+    id: 'produto_tv',
+    re: /\b(tem|quero|e a|e o|com|incluir|adicionar|colocar) (a |uma )?(tv|televisao)\b|pacotes? de (tv|canais)|canais de tv|tem (hbo|globo|sportv|premiere|telecine|espn|discovery)/,
+  },
+  {
+    id: 'produto_movel',
+    re: /\b(tem|quero|incluir|adicionar|colocar) (um |o )?(plano de )?(celular|movel|chip)\b|plano movel|tem 5g/,
   },
 ];
 
 // Intenções que só respondem uma dúvida e devolvem o cliente ao mesmo passo.
-const INFORMATIVAS = new Set(['loja', 'condicoes']);
+const INFORMATIVAS = new Set(['loja', 'condicoes', 'teste', 'instalacao', 'fibra', 'wifi', 'pagamento', 'promocao', 'cobertura', 'ip', 'diferenca', 'recomendacao', 'produto_tv', 'produto_movel']);
 
 // Cliente pedindo explicitamente uma pessoa (o bot nunca oferece por conta própria).
 const RE_ATENDENTE = /\batendente\b|\bhumano\b|atendimento humano|pessoa de verdade|falar com (uma |um |alguem|algum)?\s?(pessoa|alguem|gente|vendedor|vendedora|consultor|consultora|atendente)|(nao quero|cansei de) falar com (robo|bot|maquina)/;
