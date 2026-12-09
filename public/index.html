@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1464">
+  <title>Coprelito · Coprel Telecom</title>
+  <link rel="icon" href="assets/coprelito.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="chat.css?v=5">
+</head>
+<body>
+  <div class="brandbar">
+    <img src="assets/logo-coprel-telecom.svg" alt="Coprel Telecom" class="brandbar-logo">
+    <div class="brandbar-info">
+      <span class="brandbar-tag">Internet 100% fibra · TV · Fixo · Móvel</span>
+      <a class="brandbar-phone" href="tel:08000390039">Assine: 0800 039 0039</a>
+    </div>
+  </div>
+
+  <div class="phone">
+    <header class="top">
+      <img class="avatar" src="assets/coprelito.svg" alt="">
+      <div class="who">
+        <div class="name">Coprelito <span class="verified" title="Atendimento oficial">✔</span></div>
+        <div class="state" id="state">Coprel Telecom · online</div>
+      </div>
+      <button class="icon-btn" id="restart" title="Reiniciar conversa" aria-label="Reiniciar conversa">↻</button>
+    </header>
+    <div class="stripe" aria-hidden="true"></div>
+
+    <div class="offline" id="offline" hidden>Sem conexão. Vou tentar de novo assim que a internet voltar…</div>
+
+    <main class="chat" id="chat" aria-live="polite"></main>
+
+    <div class="shortcuts" id="shortcuts">
+      <button type="button" class="chip" data-cmd="menu">🏠 Menu</button>
+      <button type="button" class="chip" data-cmd="voltar">↩️ Voltar</button>
+    </div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <input id="input" type="text" maxlength="300" placeholder="Digite uma mensagem" aria-label="Mensagem">
+      <button id="send" type="submit" aria-label="Enviar">➤</button>
+    </form>
+
+    <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+    <section class="sheet" id="sheet" hidden aria-modal="true" role="dialog">
+      <div class="sheet-head">
+        <button class="sheet-close" id="sheetClose" aria-label="Fechar">✕</button>
+        <div class="sheet-title" id="sheetTitle"></div>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </section>
+  </div>
+  <script src="chat.js?v=5"></script>
+</body>
+</html>

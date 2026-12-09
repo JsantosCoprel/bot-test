@@ -1,0 +1,15 @@
+# Dependências
+node_modules/
+
+# Pedidos e leads gerados pelo bot (dados de clientes, não versionar)
+/data/
+
+# Configuração local do editor/assistente
+.claude/
+
+# Sistema e logs
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*

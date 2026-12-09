@@ -1,0 +1,67 @@
+# Coprelito: bot de vendas da Coprel Telecom
+
+Bot de vendas para PF e PJ com todos os planos publicados em copreltelecom.com.br (internet, TV, móvel e fixo). O fluxo coleta o endereço, simula a viabilidade, recomenda o plano, oferece adicionais, cadastra o cliente, agenda a instalação e gera o protocolo. No PJ, o bot qualifica a empresa e gera um lead para o consultor.
+
+## Como rodar
+
+```powershell
+npm install
+npm start
+```
+
+Depois abra http://localhost:3000. Para rodar os testes, use `npm test`.
+
+## Endereços para demonstração (viabilidade simulada)
+
+| CEP | Número | Zona | Resultado |
+|---|---|---|---|
+| 99010-100 (Passo Fundo) | 120 | urbana | Fibra até 1 Giga |
+| 99010-100 | 127 (final 7) | urbana | Fibra até 600 Mega |
+| 99025-000 | 33 (final 3) | urbana | Fibra até 400 Mega |
+| 98200-000 (Ibirubá) | par | rural | Fibra rural até 400 Mega |
+| 98200-000 | ímpar | rural | Sem fibra: oferece satélite |
+| 01310-100 (outra cidade) | qualquer | qualquer | Fora da área: lista de espera |
+
+Em qualquer etapa, o cliente pode digitar *menu* ou *voltar*. O **atendente humano nunca é oferecido** pelo bot: só abre quando o cliente pede por texto ("atendente", "quero falar com uma pessoa", "atendimento humano"…).
+
+## Estrutura
+
+- `src/data/planos.json`: catálogo extraído do site em 09/12/2026.
+- `src/engine/flow.js`: máquina de estados do fluxo. É independente de canal.
+- `src/engine/messages.js`: tipos de mensagem e tempo de "digitando…".
+- `src/services/viabilidade.js`: **mock** da consulta de viabilidade. Trocar pela chamada real ao MK (requisitos 0314/0332).
+- `src/services/cep.js`: **mock** de CEP e abrangência. Trocar por ViaCEP e pela base real de cidades atendidas.
+- `src/services/pedidos.js`: grava pedidos e leads em `data/pedidos.json`. Trocar por CRM ou MK.
+- `public/`: chat web com a identidade Coprel Telecom (logo, cores e fonte Space Grotesk).
+
+## Pedidos fora do roteiro
+
+Se o cliente escrever algo que não é venda, o Coprelito reconhece e direciona (regras em `src/engine/intents.js`):
+
+| O cliente escreve algo como | Para onde vai |
+|---|---|
+| "minha internet caiu", "sem sinal", "modem piscando vermelho" | Dica rápida + suporte técnico 24h (0800) |
+| "segunda via", "fatura", "fui cobrado" | Área do Cliente + 0800 |
+| "quero cancelar" | Central 0800 com protocolo `AT-…` + oferta de plano melhor |
+| "reclamação", "procon" | Equipe de relacionamento com protocolo `AT-…` |
+| "vou me mudar" | Central 0800 + checar cobertura do novo endereço |
+| "tem fidelidade?", "onde fica a loja?" | Responde na hora e volta ao mesmo passo |
+| 3 mensagens seguidas sem entender | Pede para seguir pelas opções (sem oferecer atendente) |
+
+Em todos os casos há o botão **Continuar de onde parei** (ou **Menu principal**). Cada encaminhamento é gravado em `data/pedidos.json` (`tipo: "encaminhamento"`), com o motivo, a mensagem e a etapa em que o cliente estava.
+
+## Ofertas: upsell, cross-sell e downsell
+
+| Tipo | Quando acontece | Exemplo |
+|---|---|---|
+| **Upsell** | Logo depois de escolher internet, TV ou móvel, se existe um degrau acima com diferença pequena (limites em `planos.json` → `ofertas`) | 400 Mega → 400 Mega Play por +R$ 7,00; Móvel Mega → Platinum por +R$ 10,00 |
+| **Cross-sell** | Tela de adicionais: TV, móvel, fixo, **câmeras** e **nobreak**, com uma dica conforme o uso | Games/streaming → sugere nobreak; casa cheia → sugere câmera |
+| **Downsell** | Botão **💸 Achei caro** no resumo, ou quando o cliente escreve "tá caro", "tem mais barato?" | Plano um degrau abaixo, tirar adicionais ou TV mais barata, sempre mostrando a economia |
+
+Regras do upsell: só oferece plano que **chega no endereço**, que **não tira benefícios** que o cliente já tinha, e **uma vez por item**. "Não" ou "tá caro" na oferta mantém a escolha.
+
+**Câmeras e nobreak:** estão em `planos.json` com `preco: null`, porque não consegui confirmar valores no site (só há menção à "Câmera Residencial" na página /cameras e numa promoção; nobreak não foi encontrado). Eles aparecem como "valor a confirmar" e não entram no total. Basta preencher `preco` e `beneficios` com os dados oficiais, ou apagar o bloco para tirar o produto do bot.
+
+## Pendências de negócio
+
+O site não publica taxa de instalação, fidelidade, preços PJ, preço do satélite nem a lista oficial de cidades. O bot informa que essas condições são confirmadas pela equipe.

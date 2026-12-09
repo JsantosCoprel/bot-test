@@ -1,0 +1,373 @@
+{
+  "fonte": "https://www.copreltelecom.com.br/ (páginas internet, tv, movel, fixo, empresas)",
+  "atualizadoEm": "2026-12-09",
+  "observacoes": [
+    "Taxa de instalação e fidelidade não são publicadas no site: confirmar com a área comercial.",
+    "Preços de TV marcados no site como '* no combo'.",
+    "Planos PJ não têm preço publicado: atendimento via consultor."
+  ],
+  "internet": [
+    {
+      "id": "i400",
+      "nome": "Combo 400 Mega Residencial",
+      "mega": 400,
+      "preco": 109.99,
+      "familia": "residencial",
+      "extras": [
+        "Modem Wi-Fi 6"
+      ]
+    },
+    {
+      "id": "i400play",
+      "nome": "Combo 400 Mega Play",
+      "mega": 400,
+      "preco": 116.99,
+      "familia": "play",
+      "extras": [
+        "Modem Wi-Fi 6",
+        "Coprel Play"
+      ]
+    },
+    {
+      "id": "i600",
+      "nome": "Combo 600 Mega",
+      "mega": 600,
+      "preco": 129.99,
+      "familia": "residencial",
+      "extras": [
+        "Modem Wi-Fi 6"
+      ]
+    },
+    {
+      "id": "i600play",
+      "nome": "Combo 600 Mega Play",
+      "mega": 600,
+      "preco": 136.99,
+      "familia": "play",
+      "extras": [
+        "Modem Wi-Fi 6",
+        "Coprel Play"
+      ]
+    },
+    {
+      "id": "i1000combo",
+      "nome": "1000 Mega Residencial Combo",
+      "mega": 1000,
+      "preco": 149.99,
+      "familia": "residencial",
+      "extras": [
+        "Modem Wi-Fi 6",
+        "Biblioteca Digital",
+        "Coprel Security",
+        "Coprel Play"
+      ]
+    },
+    {
+      "id": "i1000prime",
+      "nome": "1000 Mega Residencial Prime",
+      "mega": 1000,
+      "preco": 159.9,
+      "familia": "prime",
+      "extras": [
+        "Modem Wi-Fi 6",
+        "Wi-Fi na casa toda"
+      ]
+    },
+    {
+      "id": "i1000primecombo",
+      "nome": "1000 Mega Residencial Prime Combo",
+      "mega": 1000,
+      "preco": 169.9,
+      "familia": "prime",
+      "extras": [
+        "Modem Wi-Fi 6",
+        "Wi-Fi na casa toda",
+        "Biblioteca Digital",
+        "Coprel Play"
+      ]
+    },
+    {
+      "id": "i1000gamercombo",
+      "nome": "1000 Mega Gamer Combo",
+      "mega": 1000,
+      "preco": 179.99,
+      "familia": "gamer",
+      "extras": [
+        "Modem Wi-Fi 6",
+        "IP Público",
+        "Biblioteca Digital",
+        "Coprel Security",
+        "Coprel Play"
+      ]
+    },
+    {
+      "id": "i1000gamerprime",
+      "nome": "1000 Mega Gamer Prime",
+      "mega": 1000,
+      "preco": 189.99,
+      "familia": "gamer",
+      "extras": [
+        "Modem Wi-Fi 6",
+        "IP Público",
+        "Wi-Fi na casa toda"
+      ]
+    }
+  ],
+  "internetInfo": {
+    "simetrica": true,
+    "testeGratisDias": 30,
+    "nota": "Velocidade de download e upload iguais. Planos de uso exclusivo residencial."
+  },
+  "tv": [
+    {
+      "id": "tvbasico",
+      "nome": "Coprel Básico",
+      "preco": 31.9,
+      "canais": 11,
+      "telas": 1,
+      "extras": [
+        "+50 canais de música",
+        "TV-APP"
+      ]
+    },
+    {
+      "id": "tvlight",
+      "nome": "Coprel Light",
+      "preco": 69.9,
+      "canais": 39,
+      "telas": 2,
+      "extras": [
+        "+50 canais de música",
+        "TV-APP"
+      ]
+    },
+    {
+      "id": "tvdigital",
+      "nome": "Coprel Digital",
+      "preco": 99.9,
+      "canais": 54,
+      "telas": 2,
+      "extras": [
+        "+50 canais de música",
+        "TV-APP-WEB"
+      ]
+    },
+    {
+      "id": "tvtop",
+      "nome": "Coprel Top",
+      "preco": 119.99,
+      "canais": 71,
+      "telas": 2,
+      "extras": [
+        "+50 canais de música",
+        "TV-APP-WEB"
+      ]
+    },
+    {
+      "id": "tvpremium",
+      "nome": "Coprel Premium",
+      "preco": 199.99,
+      "canais": 79,
+      "telas": 3,
+      "extras": [
+        "+50 canais de música",
+        "TV-APP-WEB"
+      ]
+    }
+  ],
+  "tvInfo": {
+    "nota": "Preços no combo. App grátis em todos os planos; volte até 3 dias na programação."
+  },
+  "tvAdicionais": [
+    {
+      "id": "hbo",
+      "nome": "Canais HBO (8 canais)",
+      "preco": 63.43
+    },
+    {
+      "id": "adultos",
+      "nome": "Canais Adultos (1 canal)",
+      "preco": 22.9
+    }
+  ],
+  "movel": [
+    {
+      "id": "mlight",
+      "nome": "Coprel Light",
+      "gb": 10,
+      "preco": 49
+    },
+    {
+      "id": "mfit",
+      "nome": "Coprel Fit",
+      "gb": 16,
+      "preco": 59
+    },
+    {
+      "id": "mmega",
+      "nome": "Coprel Mega",
+      "gb": 25,
+      "preco": 79.9
+    },
+    {
+      "id": "mplatinum",
+      "nome": "Coprel Platinum",
+      "gb": 45,
+      "preco": 89.9
+    },
+    {
+      "id": "mblack",
+      "nome": "Coprel Black",
+      "gb": 95,
+      "preco": 189.9
+    }
+  ],
+  "movelInfo": {
+    "nota": "Ligações e SMS nacionais ilimitados (código de operadora 85), cobertura 5G nacional. Condições exclusivas para clientes ativos Coprel Telecom."
+  },
+  "fixo": {
+    "id": "fixo",
+    "nome": "Telefone Fixo Coprel",
+    "preco": 29.9,
+    "precoNota": "a partir de",
+    "tarifas": [
+      {
+        "tipo": "Coprel para Coprel",
+        "valor": 0
+      },
+      {
+        "tipo": "Local para fixo",
+        "valor": 0.12
+      },
+      {
+        "tipo": "Interurbana (DDD)",
+        "valor": 0.37
+      },
+      {
+        "tipo": "Para celular",
+        "valor": 0.89
+      }
+    ],
+    "portabilidade": "Grátis"
+  },
+  "pj": {
+    "faixas": [
+      {
+        "id": "profissional",
+        "nome": "Planos Profissionais",
+        "indicado": "MEIs, profissionais liberais e pequenos negócios",
+        "produtos": [
+          "Internet fibra profissional",
+          "Wi-Fi",
+          "Telefonia fixa e móvel"
+        ]
+      },
+      {
+        "id": "empresarial",
+        "nome": "Planos Empresariais",
+        "indicado": "Pequenas e médias empresas",
+        "produtos": [
+          "Internet dedicada FTTH com simetria e tráfego ilimitado",
+          "Telefonia fixa (R2 digital, ISDN ou SIP)",
+          "Telefonia móvel 4G/5G",
+          "Coprel Log Wi-Fi Corporativo"
+        ]
+      },
+      {
+        "id": "corporativo",
+        "nome": "Planos Corporativos",
+        "indicado": "Grandes empresas e operações com várias unidades",
+        "produtos": [
+          "Internet dedicada FTTH",
+          "LAN to LAN entre unidades",
+          "Colocation em datacenter (Passo Fundo e Ibirubá)",
+          "Site backup",
+          "E-mail server",
+          "Internet via satélite como contingência"
+        ]
+      }
+    ],
+    "necessidades": [
+      {
+        "id": "dedicada",
+        "nome": "Internet dedicada"
+      },
+      {
+        "id": "telefonia",
+        "nome": "Telefonia fixa / PABX (SIP)"
+      },
+      {
+        "id": "movel",
+        "nome": "Linhas móveis"
+      },
+      {
+        "id": "wifi",
+        "nome": "Wi-Fi corporativo"
+      },
+      {
+        "id": "lan2lan",
+        "nome": "LAN to LAN (interligar unidades)"
+      },
+      {
+        "id": "datacenter",
+        "nome": "Colocation / backup / e-mail"
+      },
+      {
+        "id": "satelite",
+        "nome": "Internet via satélite"
+      }
+    ]
+  },
+  "satelite": {
+    "nome": "Internet via Satélite",
+    "velocidade": "64 Kbps a 5 Mbps (upload até 1 Mbps)",
+    "nota": "Para locais sem fibra nem rádio. Preço sob consulta."
+  },
+  "contatos": {
+    "telefone": "0800 039 0039",
+    "whatsappVendas": "(54) 93505-9059",
+    "corporativo": "(54) 3199-5800",
+    "endereco": "Av. Brasil, 2530, Sala L, Ibirubá - RS"
+  },
+  "cameras": {
+    "id": "camera",
+    "nome": "Câmera Residencial",
+    "preco": null,
+    "maxQtd": 4,
+    "descricao": "Câmera Wi-Fi para monitorar sua casa pelo celular.",
+    "beneficios": [
+      "Imagens ao vivo pelo app",
+      "Funciona na sua internet Coprel"
+    ],
+    "confirmar": "Produto citado no site (página /cameras e promoção \"1 mês grátis na Câmera Residencial\"). Preço, gravação em nuvem e especificações NÃO foram confirmados: preencha preco e beneficios com os dados oficiais."
+  },
+  "nobreak": {
+    "id": "nobreak",
+    "nome": "Nobreak para modem",
+    "modelo": "Intelbras EFB 1201 (fonte nobreak 12 V 1 A)",
+    "preco": 19.9,
+    "descricao": "Mantém o modem ligado quando falta luz. É só ligar na tomada e no modem (plug & play).",
+    "beneficios": [
+      "Cerca de 4 horas de internet sem luz (varia conforme o modem)",
+      "Religa sozinho quando a energia cai (função DC start)",
+      "Protege o modem contra curto-circuito, sobrecarga e sobretensão",
+      "Bateria de lítio de 2.500 mAh já inclusa, bivolt automático"
+    ],
+    "ficha": {
+      "fabricante": "Intelbras",
+      "saida": "12 Vcc, até 1 A, conector P4",
+      "entrada": "100–240 Vca bivolt",
+      "bateria": "Lítio 18650, 3,7 V, 2.500 mAh",
+      "autonomiaRoteador": "4h10min (roteador de 163 mA)",
+      "dimensoes": "65 × 101,5 × 55 mm, 150 g",
+      "fonte": "Datasheet EFB 1201 v01_25"
+    },
+    "confirmar": "Preço R$ 19,90/mês informado pelo comercial. Confirme que os modems/ONUs instalados pela Coprel usam 12 V, até 1 A e conector P4 (exigência da EFB 1201).",
+    "cobranca": "mensal"
+  },
+  "ofertas": {
+    "upsellInternetMaxDelta": 25,
+    "upsellTvMaxDelta": 30,
+    "upsellMovelMaxDelta": 15
+  }
+}
