@@ -1,0 +1,13 @@
+{
+  "name": "bot-coprel-telecom-api",
+  "version": "1.0.0",
+  "description": "API do Coprelito em Azure Functions (Azure Static Web Apps)",
+  "private": true,
+  "main": "src/functions/*.js",
+  "scripts": {
+    "start": "func start"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.6.0"
+  }
+}

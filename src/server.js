@@ -1,10 +1,11 @@
 'use strict';
 
+// Servidor local para desenvolvimento (npm start). No Azure, as mesmas rotas
+// rodam como Azure Functions (pasta api/) e o site estático sai de public/.
+
 const path = require('path');
 const express = require('express');
-const flow = require('./engine/flow');
-const sessions = require('./engine/session');
-const M = require('./engine/messages');
+const handler = require('../api/lib/handler');
 
 const app = express();
 app.disable('x-powered-by');
@@ -16,57 +17,24 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use(express.json({ limit: '16kb' }));
+app.use(express.json({ limit: '64kb' }));
 app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: 0 }));
 
-// Limite simples por sessão: no máximo 30 mensagens por minuto.
-const RATE = { windowMs: 60000, max: 30 };
-function rateLimited(s) {
-  const now = Date.now();
-  s.hits = (s.hits || []).filter((t) => now - t < RATE.windowMs);
-  s.hits.push(now);
-  return s.hits.length > RATE.max;
-}
+const responder = (res, r) => res.status(r.status).json(r.body);
 
-app.get('/api/health', (req, res) => res.json({ ok: true, sessoes: sessions.count() }));
-
+app.get('/api/health', (req, res) => responder(res, handler.saude()));
 app.post('/api/session', async (req, res, next) => {
   try {
-    const s = sessions.create();
-    const r = await flow.start(s);
-    res.json({ sessionId: s.id, ...r });
+    responder(res, await handler.iniciar());
   } catch (e) {
     next(e);
   }
 });
-
-app.post('/api/message', async (req, res) => {
-  const { sessionId, text, payload, event } = req.body || {};
-  const s = typeof sessionId === 'string' ? sessions.get(sessionId) : null;
-  if (!s) return res.status(404).json({ error: 'sessao_expirada' });
-  if (rateLimited(s)) return res.status(429).json({ error: 'muitas_mensagens' });
-  sessions.touch(s);
-
-  // Processa uma mensagem por vez por sessão (evita corrida com cliques duplos).
-  const prev = s.lock || Promise.resolve();
-  let release;
-  s.lock = new Promise((r) => { release = r; });
-  await prev;
+app.post('/api/message', async (req, res, next) => {
   try {
-    const r = await flow.handle(s, {
-      text: typeof text === 'string' ? text.slice(0, 300) : '',
-      payload: typeof payload === 'string' ? payload.slice(0, 200) : null,
-      event: event === 'idle' ? 'idle' : null,
-    });
-    res.json(r);
+    responder(res, await handler.mensagem(req.body));
   } catch (e) {
-    console.error(`[sessao ${s.id}] erro no nó ${s.node}:`, e);
-    res.json({
-      messages: [M.text('Opa, algo não saiu como esperado aqui do meu lado. 😅 Pode tentar de novo? Se preferir, digite *menu* para recomeçar.')],
-      input: { placeholder: 'Digite uma mensagem' },
-    });
-  } finally {
-    release();
+    next(e);
   }
 });
 

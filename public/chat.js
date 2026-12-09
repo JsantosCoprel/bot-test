@@ -27,7 +27,7 @@
 
   const STATE_IDLE = 'Coprel Telecom · online';
 
-  let sessionId = null;
+  let convState = null; // conversa criptografada devolvida pela API (o servidor não guarda nada)
   let busy = false;
   let idleTimer = null;
   let lastUserTicks = null;
@@ -328,7 +328,9 @@
         if (res.status === 404) throw Object.assign(new Error('expirada'), { expired: true });
         if (res.status === 429) throw Object.assign(new Error('muitas'), { slow: true });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
+        const j = await res.json();
+        if (j.state) convState = j.state;
+        return j;
       } catch (e) {
         lastErr = e;
         if (e.expired || e.slow) throw e;
@@ -356,9 +358,9 @@
   function armIdle() {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(async () => {
-      if (busy || !sessionId) return;
+      if (busy || !convState) return;
       try {
-        const r = await api('/api/message', { sessionId, event: 'idle' });
+        const r = await api('/api/message', { state: convState, event: 'idle' });
         if (r.messages.length) {
           setBusy(true);
           await play(r.messages);
@@ -378,7 +380,7 @@
     lastUserTicks = el.querySelector('.ticks');
     setBusy(true);
     try {
-      const req = api('/api/message', { sessionId, text, payload });
+      const req = api('/api/message', { state: convState, text, payload });
       await sleep(rand(PACE.readDelay));
       if (lastUserTicks) lastUserTicks.classList.add('read');
       const r = await req;
@@ -418,7 +420,7 @@
   async function resend(msg) {
     setBusy(true);
     try {
-      const r = await api('/api/message', { sessionId, text: msg.text, payload: msg.payload });
+      const r = await api('/api/message', { state: convState, text: msg.text, payload: msg.payload });
       await play(r.messages);
       applyInputHint(r.input);
     } catch {
@@ -447,13 +449,13 @@
     welcome();
     setBusy(true);
     try {
+      convState = null;
       const r = await api('/api/session');
-      sessionId = r.sessionId;
       await sleep(700);
       await play(r.messages);
       applyInputHint(r.input);
     } catch {
-      bubble('Não consegui conectar ao servidor do Coprelito. Verifique se ele está rodando (<b>npm start</b>).', 'bot');
+      bubble('Não consegui conectar ao servidor do Coprelito. Tente recarregar a página em instantes ou ligue <b>0800 039 0039</b>.', 'bot');
     } finally {
       setBusy(false);
       armIdle();

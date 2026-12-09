@@ -13,3 +13,6 @@ Thumbs.db
 *.log
 .env
 .env.*
+
+# Azure Functions local
+api/local.settings.json

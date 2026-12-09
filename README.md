@@ -26,17 +26,35 @@ Em qualquer etapa, o cliente pode digitar *menu* ou *voltar*. O **atendente huma
 
 ## Estrutura
 
-- `src/data/planos.json`: catálogo extraído do site em 09/12/2026.
-- `src/engine/flow.js`: máquina de estados do fluxo. É independente de canal.
-- `src/engine/messages.js`: tipos de mensagem e tempo de "digitando…".
-- `src/services/viabilidade.js`: **mock** da consulta de viabilidade. Trocar pela chamada real ao MK (requisitos 0314/0332).
-- `src/services/cep.js`: **mock** de CEP e abrangência. Trocar por ViaCEP e pela base real de cidades atendidas.
-- `src/services/pedidos.js`: grava pedidos e leads em `data/pedidos.json`. Trocar por CRM ou MK.
-- `public/`: chat web com a identidade Coprel Telecom (logo, cores e fonte Space Grotesk).
+- `public/`: chat web com a identidade Coprel Telecom (site estático no Azure).
+- `public/staticwebapp.config.json`: configuração do Azure Static Web Apps (Node 20, cabeçalhos de segurança).
+- `api/`: Azure Functions (`/api/session`, `/api/message`, `/api/health`).
+  - `api/src/functions/bot.js`: as funções HTTP.
+  - `api/lib/handler.js`: lógica das rotas, a mesma no Azure e no servidor local.
+  - `api/lib/engine/flow.js`: máquina de estados do fluxo. É independente de canal.
+  - `api/lib/engine/session.js`: estado da conversa **criptografado (AES-256-GCM)** que vai e volta com o navegador. Assim o servidor não guarda nada e qualquer instância continua a conversa.
+  - `api/lib/engine/messages.js`: tipos de mensagem e tempo de "digitando…".
+  - `api/lib/data/planos.json`: catálogo extraído do site em 09/12/2026.
+  - `api/lib/services/viabilidade.js`: **mock** da consulta de viabilidade. Trocar pela chamada real ao MK (requisitos 0314/0332).
+  - `api/lib/services/cep.js`: **mock** de CEP e abrangência. Trocar por ViaCEP e pela base real de cidades atendidas.
+  - `api/lib/services/pedidos.js`: local, grava em `data/pedidos.json`; no Azure, registra no log com `[PEDIDO]`. Trocar por CRM ou MK.
+- `src/server.js`: servidor Express só para rodar localmente (`npm start`).
+- `.github/workflows/azure-static-web-apps.yml`: testa e publica no Azure a cada push na `main`.
+
+## Publicação no Azure Static Web Apps
+
+1. **Token de implantação:** no portal do Azure, no Static Web App, abra *Gerenciar token de implantação* e copie o token. No GitHub, vá em **Settings → Secrets and variables → Actions → New repository secret**, com o nome `AZURE_STATIC_WEB_APPS_API_TOKEN`.
+2. **Segredo das conversas:** no portal do Azure, no Static Web App, abra **Configurações → Variáveis de ambiente** e crie `SESSION_SECRET` com um valor aleatório longo. Para gerar um valor:
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+   ```
+   Sem ele, o bot usa um segredo de desenvolvimento, que é público no código. `/api/health` mostra `"segredoConfigurado": true` quando está certo.
+3. **Publicar:** cada push na `main` roda os testes e publica. Para acompanhar, use a aba **Actions** do GitHub.
+4. **Pedidos:** no Azure eles aparecem no log das funções (*Monitoramento* / Application Insights), nas linhas que começam com `[PEDIDO]`.
 
 ## Pedidos fora do roteiro
 
-Se o cliente escrever algo que não é venda, o Coprelito reconhece e direciona (regras em `src/engine/intents.js`):
+Se o cliente escrever algo que não é venda, o Coprelito reconhece e direciona (regras em `api/lib/engine/intents.js`):
 
 | O cliente escreve algo como | Para onde vai |
 |---|---|

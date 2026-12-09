@@ -9,10 +9,10 @@ const assert = require('node:assert/strict');
 process.env.NODE_ENV = 'test';
 process.env.PEDIDOS_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bot-coprel-')), 'pedidos.json');
 
-const flow = require('../src/engine/flow');
-const sessions = require('../src/engine/session');
-const pedidos = require('../src/services/pedidos');
-const V = require('../src/engine/validators');
+const flow = require('../api/lib/engine/flow');
+const sessions = require('../api/lib/engine/session');
+const pedidos = require('../api/lib/services/pedidos');
+const V = require('../api/lib/engine/validators');
 
 beforeEach(() => fs.rmSync(process.env.PEDIDOS_FILE, { force: true }));
 
@@ -509,13 +509,47 @@ test('API HTTP: sessão, mensagem, sessão inválida e erro tratado', async () =
   const post = (url, body) => fetch(base + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   try {
     const s = await (await post('/api/session', {})).json();
-    assert.ok(s.sessionId);
+    assert.ok(s.state, 'devolve o estado criptografado');
+    assert.ok(!s.state.includes('inicio'), 'estado não é legível pelo cliente');
     assert.ok(s.messages.some((m) => m.text && m.text.includes('Coprelito')));
-    const r = await (await post('/api/message', { sessionId: s.sessionId, payload: 'contratar' })).json();
+    const r = await (await post('/api/message', { state: s.state, payload: 'contratar' })).json();
     assert.ok(r.messages.length > 0);
     assert.ok(r.messages.every((m) => m.typingMs >= 900), 'sempre mostra digitando');
-    assert.equal((await post('/api/message', { sessionId: 'nao-existe', text: 'oi' })).status, 404);
+    assert.notEqual(r.state, s.state, 'estado avança a cada mensagem');
+    const r2 = await (await post('/api/message', { state: r.state, payload: 'pf' })).json();
+    assert.match(r2.messages.map((m) => m.text || '').join('\n'), /CEP/);
+    assert.equal((await post('/api/message', { state: 'nao-existe', text: 'oi' })).status, 404);
+    assert.equal((await post('/api/message', { text: 'oi' })).status, 404);
+    const saude = await (await fetch(`${base}/api/health`)).json();
+    assert.equal(saude.ok, true);
   } finally {
     srv.close();
   }
+});
+
+test('estado da conversa: criptografado, à prova de adulteração e com validade', () => {
+  const sessao = require('../api/lib/engine/session');
+  const s = sessao.create();
+  s.node = 'resumo';
+  s.data = { viab: { maxMega: 400 }, cliente: { cpf: '52998224725' } };
+  const token = sessao.selar(s);
+  assert.ok(!token.includes('52998224725'), 'CPF não aparece no token');
+  assert.equal(sessao.abrir(token).data.viab.maxMega, 400);
+
+  // trocar um caractere do conteúdo invalida o token
+  const [iv, tag, enc] = token.split('.');
+  const adulterado = [iv, tag, (enc[0] === 'A' ? 'B' : 'A') + enc.slice(1)].join('.');
+  assert.equal(sessao.abrir(adulterado), null);
+
+  // token com mais de 2 horas expira
+  const velho = sessao.abrir(token);
+  const agora = Date.now;
+  Date.now = () => agora() + sessao.TTL_MS + 1000;
+  try {
+    assert.equal(sessao.abrir(token), null);
+  } finally {
+    Date.now = agora;
+  }
+  assert.ok(velho);
+  assert.equal(sessao.abrir('lixo'), null);
 });
