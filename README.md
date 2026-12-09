@@ -39,11 +39,11 @@ Em qualquer etapa, o cliente pode digitar *menu* ou *voltar*. O **atendente huma
   - `api/lib/services/cep.js`: **mock** de CEP e abrangência. Trocar por ViaCEP e pela base real de cidades atendidas.
   - `api/lib/services/pedidos.js`: local, grava em `data/pedidos.json`; no Azure, registra no log com `[PEDIDO]`. Trocar por CRM ou MK.
 - `src/server.js`: servidor Express só para rodar localmente (`npm start`).
-- `.github/workflows/azure-static-web-apps.yml`: testa e publica no Azure a cada push na `main`.
+- `.github/workflows/azure-static-web-apps-thankful-coast-0fddc3c10.yml`: testa e publica no Azure a cada push na `main`.
 
 ## Publicação no Azure Static Web Apps
 
-1. **Token de implantação:** no portal do Azure, no Static Web App, abra *Gerenciar token de implantação* e copie o token. No GitHub, vá em **Settings → Secrets and variables → Actions → New repository secret**, com o nome `AZURE_STATIC_WEB_APPS_API_TOKEN`.
+1. **Token de implantação:** o Static Web App está ligado a este repositório, e o Azure criou sozinho o secret `AZURE_STATIC_WEB_APPS_API_TOKEN_THANKFUL_COAST_0FDDC3C10`, usado pelo workflow `.github/workflows/azure-static-web-apps-thankful-coast-0fddc3c10.yml`. Se o token for redefinido no portal, atualize esse secret no GitHub.
 2. **Segredo das conversas:** no portal do Azure, no Static Web App, abra **Configurações → Variáveis de ambiente** e crie `SESSION_SECRET` com um valor aleatório longo. Para gerar um valor:
    ```powershell
    node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
