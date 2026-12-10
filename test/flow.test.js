@@ -424,16 +424,28 @@ test('cross-sell: nobreak soma no total e câmera fica com valor a confirmar', a
   await p(s, 'sim');
   assert.equal(s.node, 'camera');
 
+  // escolhe o modelo, a quantidade, e pode somar outro modelo
+  await p(s, 'cam360');
+  assert.equal(s.node, 'camera_qtd');
+  await p(s, 'q2');
+  assert.equal(s.node, 'camera_mais');
+  await p(s, 'outro_modelo');
+  assert.equal(s.node, 'camera');
+  await t(s, 'quero 1 interna');
+  assert.equal(s.node, 'camera_mais', 'modelo e quantidade na mesma frase');
+  assert.deepEqual(s.data.cameras, { cam360: 2, caminterna: 1 });
+
   // 3º: resumo enxuto com só dois botões
-  const ad = await p(s, 'cam2');
+  const ad = await p(s, 'seguir');
   assert.equal(s.node, 'adicionais');
   const hub = ad.messages.at(-1);
   assert.deepEqual(hub.buttons.map((b) => b.id), ['mais', 'seguir']);
   const txt = hub.text;
-  assert.match(txt, /Câmera Residencial \(2 un\.\) — valor a confirmar/);
+  assert.match(txt, /Câmera Externa 360° \(2 un\.\) — R\$\s?89,80/);
+  assert.match(txt, /Câmera Interna — R\$\s?31,90/);
   assert.match(txt, /Nobreak para modem — R\$\s?19,90/);
-  assert.match(txt, /Total: R\$\s?199,89\/mês/);
-  assert.match(txt, /valor confirmado pela nossa equipe/);
+  assert.match(txt, /Total: R\$\s?321,59\/mês/);
+  assert.doesNotMatch(txt, /valor confirmado pela nossa equipe/);
 
   // menu com os demais itens, em lista
   const menu = await p(s, 'mais');

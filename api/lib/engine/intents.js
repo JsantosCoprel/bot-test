@@ -98,13 +98,17 @@ const INTENTS = [
     re: /\b(tem|quero|e a|e o|com|incluir|adicionar|colocar) (a |uma )?(tv|televisao)\b|pacotes? de (tv|canais)|canais de tv|tem (hbo|globo|sportv|premiere|telecine|espn|discovery)/,
   },
   {
+    id: 'produto_camera',
+    re: /\bcamera|\bcameras\b|monitoramento|seguranca (da|pra|para a|de) (casa|minha casa)|\bcftv\b|vigiar a casa/,
+  },
+  {
     id: 'produto_movel',
     re: /\b(tem|quero|incluir|adicionar|colocar) (um |o )?(plano de )?(celular|movel|chip)\b|plano movel|tem 5g/,
   },
 ];
 
 // Intenções que só respondem uma dúvida e devolvem o cliente ao mesmo passo.
-const INFORMATIVAS = new Set(['loja', 'condicoes', 'teste', 'instalacao', 'fibra', 'wifi', 'pagamento', 'promocao', 'cobertura', 'ip', 'diferenca', 'recomendacao', 'produto_tv', 'produto_movel']);
+const INFORMATIVAS = new Set(['loja', 'condicoes', 'teste', 'instalacao', 'fibra', 'wifi', 'pagamento', 'promocao', 'cobertura', 'ip', 'diferenca', 'recomendacao', 'produto_tv', 'produto_movel', 'produto_camera']);
 
 // Cliente pedindo explicitamente uma pessoa (o bot nunca oferece por conta própria).
 const RE_ATENDENTE = /\batendente\b|\bhumano\b|atendimento humano|pessoa de verdade|falar com (uma |um |alguem|algum)?\s?(pessoa|alguem|gente|vendedor|vendedora|consultor|consultora|atendente)|(nao quero|cansei de) falar com (robo|bot|maquina)/;

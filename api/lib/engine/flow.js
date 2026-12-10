@@ -107,15 +107,23 @@ function itensPedido(d) {
   const mv = movelById(d.movel);
   if (mv) itens.push({ tipo: 'movel', id: mv.id, desc: `Móvel ${mv.nome} ${mv.gb} GB`, preco: mv.preco });
   if (d.fixo) itens.push({ tipo: 'fixo', id: 'fixo', desc: cat.fixo.nome, preco: cat.fixo.preco });
-  if (d.cameras && cat.cameras) {
-    const cm = cat.cameras;
-    itens.push({ tipo: 'camera', id: cm.id, qtd: d.cameras, desc: `${cm.nome}${d.cameras > 1 ? ` (${d.cameras} un.)` : ''}`, preco: cm.preco == null ? null : cm.preco * d.cameras });
+  for (const [id, qtd] of Object.entries(camerasDoPedido(d))) {
+    const cm = cameraById(id);
+    if (cm && qtd > 0) itens.push({ tipo: 'camera', id: cm.id, qtd, desc: `${cm.nome}${qtd > 1 ? ` (${qtd} un.)` : ''}`, preco: Math.round(cm.preco * qtd * 100) / 100 });
   }
   if (d.nobreak && cat.nobreak) itens.push({ tipo: 'nobreak', id: cat.nobreak.id, desc: cat.nobreak.nome, preco: cat.nobreak.preco });
   const total = Math.round(itens.reduce((a, i) => a + (i.preco || 0), 0) * 100) / 100;
   const aConfirmar = itens.some((i) => i.preco == null);
   return { itens, total, aConfirmar };
 }
+
+// Câmeras no pedido: { cam360: 2, caminterna: 1 }. Estados antigos (número) são ignorados.
+function camerasDoPedido(d) {
+  return d.cameras && typeof d.cameras === 'object' ? d.cameras : {};
+}
+const qtdCameras = (d) => Object.values(camerasDoPedido(d)).reduce((a, q) => a + q, 0);
+const cameraById = (id) => (cat.cameras ? cat.cameras.modelos.find((m) => m.id === id) : null);
+const menorPrecoCamera = () => Math.min(...cat.cameras.modelos.map((m) => m.preco));
 
 const precoTxt = (v) => (v == null ? 'valor a confirmar' : brl(v));
 
@@ -217,6 +225,7 @@ const CATEGORIAS = [
   { id: 'tv', label: '📺 TV' },
   { id: 'movel', label: '📱 Móvel' },
   { id: 'fixo', label: '☎️ Telefone fixo' },
+  { id: 'cameras', label: '📷 Câmeras' },
   { id: 'empresas', label: '🏢 Para empresas' },
 ];
 
@@ -249,6 +258,9 @@ nodes.catalogo_cat = {
       msgs.push(M.text(`📱 *Planos móveis* — ligações e SMS ilimitados, 5G:\n\n${cat.movel.map((m) => `• *${m.nome}* — ${m.gb} GB — ${brl(m.preco)}`).join('\n')}\n\n_${cat.movelInfo.nota}_`));
     } else if (c === 'fixo') {
       msgs.push(M.text(`☎️ *Telefone fixo* a partir de *${brl(cat.fixo.preco)}/mês*.\n\nTarifas por minuto:\n${cat.fixo.tarifas.map((t) => `• ${t.tipo}: ${t.valor ? brl(t.valor) : 'grátis'}`).join('\n')}\n\nPortabilidade: ${cat.fixo.portabilidade.toLowerCase()} 😉`));
+    } else if (c === 'cameras') {
+      const cm = cat.cameras;
+      msgs.push(M.text(`📷 *${cm.nome}* — ${cm.recursos.join(' · ')}\n\n${cm.modelos.map((m) => `• *${m.nome}* — ${brl(m.preco)}/mês\n  ${m.beneficios.join(' · ')}`).join('\n\n')}\n\n_${cm.nota}_`));
     } else {
       msgs.push(M.text(`🏢 *Coprel Telecom Empresas*\n\n${cat.pj.faixas.map((f) => `*${f.nome}* — ${f.indicado}\n${f.produtos.map((p) => `  • ${p}`).join('\n')}`).join('\n\n')}\n\nSuporte 24h, 7 dias por semana. Os valores são montados sob medida por um consultor.`));
     }
@@ -653,7 +665,7 @@ function itensMenuAdicionais(d) {
     { id: 'movel', title: d.movel ? '📱 Trocar móvel' : '📱 Móvel', description: `A partir de ${brl(Math.min(...cat.movel.map((m) => m.preco)))}/mês, 5G` },
   ];
   if (!d.fixo) rows.push({ id: 'fixo', title: '☎️ Telefone fixo', description: `${brl(cat.fixo.preco)}/mês` });
-  if (cat.cameras) rows.push({ id: 'camera', title: d.cameras ? '📷 Alterar câmeras' : '📷 Câmeras de segurança', description: cat.cameras.nome });
+  if (cat.cameras) rows.push({ id: 'camera', title: qtdCameras(d) ? '📷 Alterar câmeras' : '📷 Câmeras de segurança', description: `A partir de ${brl(menorPrecoCamera())}/mês` });
   if (cat.nobreak && !d.nobreak) rows.push({ id: 'nobreak', title: '🔋 Nobreak para modem', description: cat.nobreak.preco == null ? 'Internet ligada sem luz' : `${brl(cat.nobreak.preco)}/mês` });
   if (temAdicionais(d)) rows.push({ id: 'limpar', title: '🗑️ Remover adicionais', description: 'Fica só a internet' });
   return rows;
@@ -673,7 +685,7 @@ nodes.adicionais = choiceNode({
       d.ofertaNobreak = true;
       return { messages: [], next: 'nobreak' };
     }
-    if (cat.cameras && !d.cameras && !d.ofertaCamera) {
+    if (cat.cameras && !qtdCameras(d) && !d.ofertaCamera) {
       d.ofertaCamera = true;
       return { messages: [], next: 'oferta_camera' };
     }
@@ -789,32 +801,106 @@ nodes.fixo = choiceNode({
 
 // ----- câmeras e nobreak -----
 
+function opcoesModeloCamera(s) {
+  const opts = cat.cameras.modelos.map((m) => ({ id: m.id, label: m.nome }));
+  if (qtdCameras(s.data)) opts.push({ id: 'pronto', label: '✅ Pronto, seguir' });
+  opts.push({ id: 'nao', label: qtdCameras(s.data) ? 'Remover câmeras' : 'Agora não' });
+  return opts;
+}
+
+function textoCamerasNoPedido(d) {
+  const itens = Object.entries(camerasDoPedido(d)).filter(([, q]) => q > 0);
+  return itens.map(([id, q]) => `${q}× ${cameraById(id).nome}`).join(', ');
+}
+
 nodes.camera = {
   kind: 'choice',
   enter(s) {
     const cm = cat.cameras;
-    const preco = cm.preco == null ? '_Valor e condições confirmados pela nossa equipe._' : `*${brl(cm.preco)}/mês* por câmera.`;
-    return [
-      M.text(`📷 *${cm.nome}*\n${cm.descricao}\n\n${cm.beneficios.map((b) => `• ${b}`).join('\n')}\n\n${preco}`),
-      M.buttons('Quantas câmeras você quer?', opcoesCamera(s)),
-    ];
+    const msgs = [];
+    const noPedido = textoCamerasNoPedido(s.data);
+    if (!noPedido) {
+      msgs.push(M.text(`📷 *${cm.nome}*\n${cm.descricao}\n\n✅ ${cm.recursos.join(' · ')}\n\n_${cm.nota}_`));
+    }
+    const outras = [];
+    if (noPedido) outras.push({ id: 'pronto', title: '✅ Pronto, seguir', description: `No pedido: ${noPedido}` });
+    outras.push({ id: 'nao', title: noPedido ? '🗑️ Remover câmeras' : 'Agora não', description: noPedido ? 'Tirar as câmeras do pedido' : 'Seguir sem câmeras' });
+    msgs.push(
+      M.list(noPedido ? `📷 No pedido: *${noPedido}*.\nQuer incluir outro modelo?` : 'Qual câmera combina com você? (valor mensal por câmera)', 'Ver câmeras', [
+        { title: 'Câmeras', rows: cm.modelos.map((m) => ({ id: m.id, title: `${m.nome} — ${brl(m.preco)}`, description: m.beneficios.slice(0, 2).join(' · ') })) },
+        { title: 'Outras', rows: outras },
+      ]),
+    );
+    return msgs;
   },
   onInput(s, inp) {
-    const id = pick(inp, opcoesCamera(s));
+    const id = escolherCamera(inp) || pick(inp, opcoesModeloCamera(s));
     if (!id) return retry(NAO_ENTENDI());
-    const qtd = id === 'nao' ? 0 : Number(id.slice(3));
-    s.data.cameras = qtd;
-    return go('adicionais', M.text(qtd ? `${qtd} câmera(s) no pedido 📷` : 'Ok, sem câmeras. 👌'));
+    if (id === 'nao') {
+      s.data.cameras = {};
+      return go('adicionais', M.text('Ok, sem câmeras. 👌'));
+    }
+    if (id === 'pronto') return go('adicionais');
+    s.data.camModelo = id;
+    // "quero 2 internas": já vem com a quantidade
+    const n = inp.payload ? null : nlu.numeroNoTexto(norm(inp.text));
+    if (n && n >= 1 && n <= cat.cameras.maxQtd) return definirCameras(s, id, n);
+    return go('camera_qtd');
   },
   kindRetry: 'reenter',
 };
 
-function opcoesCamera(s) {
-  const max = cat.cameras.maxQtd || 4;
-  const opts = [1, 2, max].filter((v, i, a) => a.indexOf(v) === i).map((q) => ({ id: `cam${q}`, label: `${q} câmera${q > 1 ? 's' : ''}` }));
-  opts.push({ id: 'nao', label: s.data.cameras ? 'Remover câmeras' : 'Agora não' });
+// Entende o modelo pelo jeito que a pessoa descreve o lugar ou o uso.
+function escolherCamera(inp) {
+  if (inp.payload || !inp.text) return null;
+  const n = norm(inp.text);
+  if (/\b360\b|giratori|que gira|gira (tudo|pra todo)|sem ponto cego/.test(n)) return 'cam360';
+  if (/\binterna|dentro de casa|\bbab[ae]\b|baba eletronica|\bbebe\b|nenem|\bsala\b|\bquarto\b|\bpet\b|cachorro|gato|cozinha/.test(n)) return 'caminterna';
+  if (/\bfixa\b|externa fixa|garagem|quintal|portao|fachada|frente da casa|patio|calcada/.test(n)) return 'camfixa';
+  return null;
+}
+
+function definirCameras(s, id, qtd) {
+  s.data.cameras = { ...camerasDoPedido(s.data), [id]: qtd };
+  if (!qtd) delete s.data.cameras[id];
+  delete s.data.camModelo;
+  const cm = cameraById(id);
+  const msg = qtd ? `${qtd}× *${cm.nome}* no pedido 📷 (${brl(cm.preco * qtd)}/mês)` : `${cm.nome} removida. 👌`;
+  return go('camera_mais', M.text(msg));
+}
+
+nodes.camera_qtd = {
+  kind: 'choice',
+  noHistory: true,
+  enter(s) {
+    const cm = cameraById(s.data.camModelo);
+    return [M.buttons(`📷 *${cm.nome}* — ${brl(cm.preco)}/mês cada\n${cm.beneficios.map((b) => `• ${b}`).join('\n')}\n\nQuantas você quer?`, opcoesQtdCamera(s))];
+  },
+  onInput(s, inp) {
+    const id = pick(inp, opcoesQtdCamera(s));
+    if (!id) return retry(NAO_ENTENDI());
+    if (id === 'voltar') return go('camera');
+    return definirCameras(s, s.data.camModelo, id === 'tirar' ? 0 : Number(id.slice(1)));
+  },
+  kindRetry: 'reenter',
+};
+
+function opcoesQtdCamera(s) {
+  const opts = Array.from({ length: cat.cameras.maxQtd }, (_, i) => ({ id: `q${i + 1}`, label: `${i + 1}` }));
+  if (camerasDoPedido(s.data)[s.data.camModelo]) opts.push({ id: 'tirar', label: 'Tirar este modelo' });
+  opts.push({ id: 'voltar', label: '↩️ Outro modelo' });
   return opts;
 }
+
+nodes.camera_mais = choiceNode({
+  noHistory: true,
+  options: [
+    { id: 'outro_modelo', label: '➕ Outro modelo' },
+    { id: 'seguir', label: '✅ Seguir' },
+  ],
+  prompt: () => [M.buttons('Quer incluir câmera de outro modelo?', nodes.camera_mais.options)],
+  onPick: (s, id) => go(id === 'outro_modelo' ? 'camera' : 'adicionais'),
+});
 
 nodes.nobreak = choiceNode({
   options: [
@@ -845,12 +931,12 @@ nodes.oferta_camera = choiceNode({
     { id: 'sim', label: '📷 Tenho interesse' },
     { id: 'nao', label: 'Agora não' },
   ],
-  prompt: () => [M.buttons(`E pra aproveitar o combo: tem interesse em *câmeras de segurança*? 📷\n${cat.cameras.descricao}`, nodes.oferta_camera.options)],
+  prompt: () => [M.buttons(`E pra aproveitar o combo: tem interesse em *câmeras de segurança*? 📷\n${cat.cameras.descricao}\nA partir de *${brl(menorPrecoCamera())}/mês* por câmera, com instalação e app inclusos.`, nodes.oferta_camera.options)],
   onPick: (s, id) => go(id === 'sim' ? 'camera' : 'adicionais'),
 });
 
-const SEM_ADICIONAIS = { tv: null, tvAdicionais: [], movel: null, fixo: false, cameras: 0, nobreak: false };
-const temAdicionais = (d) => Boolean(d.tv || d.movel || d.fixo || d.cameras || d.nobreak);
+const SEM_ADICIONAIS = { tv: null, tvAdicionais: [], movel: null, fixo: false, cameras: {}, nobreak: false };
+const temAdicionais = (d) => Boolean(d.tv || d.movel || d.fixo || qtdCameras(d) || d.nobreak);
 
 // ----- upsell (oferta de um degrau acima, só quando a diferença é pequena) -----
 
@@ -1493,6 +1579,10 @@ const RESPOSTAS_RAPIDAS = {
     ? 'O plano que eu indico pra você está com a etiqueta ⭐ *Recomendado*, primeiro da lista. 😉'
     : 'Eu te indico o plano ideal já já! Só preciso do endereço e de saber como você usa a internet. 😉'),
   produto_tv: () => M.text(`📺 Temos TV a partir de *${brl(Math.min(...cat.tv.map((t) => t.preco)))}/mês* no combo, com app grátis. ${cat.tv.length} pacotes, até ${Math.max(...cat.tv.map((t) => t.canais))} canais. Te mostro assim que escolher a internet.`),
+  produto_camera: () => {
+    const cm = cat.cameras;
+    return M.text(`📷 Temos câmeras inteligentes com app, alerta de movimento e gravação em nuvem:\n${cm.modelos.map((m) => `• ${m.nome} — ${brl(m.preco)}/mês`).join('\n')}\n\nValor por câmera, com instalação inclusa. Te mostro depois de escolher a internet.`);
+  },
   produto_movel: () => M.text(`📱 Temos planos móveis 5G a partir de *${brl(Math.min(...cat.movel.map((m) => m.preco)))}/mês*, com ligações e SMS ilimitados. Te mostro depois de escolher a internet.`),
 };
 
@@ -1530,7 +1620,9 @@ const AJUDA = {
   upsell: 'Quer trocar? Responda *sim* ou *não*. 🙂',
   nobreak: 'Quer incluir o nobreak? Responda *sim* ou *não*.',
   oferta_camera: 'Tem interesse nas câmeras? Responda *sim* ou *não*.',
-  camera: 'Quantas câmeras? Mande o número, tipo *2*, ou *agora não*.',
+  camera: 'Escreva o modelo: *externa 360*, *externa fixa* ou *interna*. Ou *agora não*.',
+  camera_qtd: 'Quantas câmeras deste modelo? Mande o número, de *1* a *4*.',
+  camera_mais: 'Quer outro modelo de câmera? Responda *sim* ou *seguir*.',
   adicionais: 'Escreva *continuar* para seguir, ou o que quer incluir: *TV*, *móvel* ou *fixo*.',
   adicionais_menu: 'Escolha na lista ou escreva: *TV*, *móvel*, *fixo* ou *continuar*.',
   tv: 'Escreva o nome do pacote (ex.: *Light*, *Top*) ou *sem TV*.',
@@ -1622,8 +1714,9 @@ async function tratarForaDoRoteiro(s, inp, out) {
   }
 
   // "Quero TV também" com o plano já escolhido: vai direto para a escolha.
-  if ((intent === 'produto_tv' || intent === 'produto_movel') && s.data.plano && s.data.perfil !== 'pj' && ETAPAS_DE_ADICIONAIS.has(s.node)) {
-    await enterNode(s, intent === 'produto_tv' ? 'tv' : 'movel', out);
+  const PRODUTO_NO = { produto_tv: 'tv', produto_movel: 'movel', produto_camera: 'camera' };
+  if (PRODUTO_NO[intent] && s.data.plano && s.data.perfil !== 'pj' && ETAPAS_DE_ADICIONAIS.has(s.node)) {
+    await enterNode(s, PRODUTO_NO[intent], out);
     return true;
   }
 

@@ -159,6 +159,11 @@ const SINONIMOS = {
   // ofertas de interesse
   satelite: ['satelite', 'antena', 'quero satelite'],
   espera: ['lista de espera', 'me avisa', 'avisar', 'quero ser avisado', 'lista'],
+  outro_modelo: ['outro modelo', 'outra camera', 'mais uma camera', 'mais camera', 'quero outra', 'sim', 'outro tipo'],
+  pronto: ['pronto', 'so isso', 'seguir', 'continuar', 'e isso', 'finalizar', 'ta bom', 'chega'],
+  cam360: ['360', 'giratoria', 'externa 360'],
+  camfixa: ['fixa', 'externa fixa'],
+  caminterna: ['interna', 'dentro de casa', 'baba eletronica'],
   outro: ['outro endereco', 'outro cep', 'tentar outro', 'outro lugar'],
   consultor: ['consultor', 'vendedor', 'falar com consultor', 'quero proposta', 'proposta'],
   sememail: ['nao tenho email', 'sem email', 'nao uso email', 'nao tenho'],

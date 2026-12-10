@@ -91,7 +91,9 @@ O arquivo `api/lib/engine/nlu.js` faz o bot entender o cliente escrevendo do jei
 
 Regras do upsell: só oferece plano que **chega no endereço**, que **não tira benefícios** que o cliente já tinha, e **uma vez por item**. "Não" ou "tá caro" na oferta mantém a escolha.
 
-**Câmeras e nobreak:** estão em `planos.json` com `preco: null`, porque não consegui confirmar valores no site (só há menção à "Câmera Residencial" na página /cameras e numa promoção; nobreak não foi encontrado). Eles aparecem como "valor a confirmar" e não entram no total. Basta preencher `preco` e `beneficios` com os dados oficiais, ou apagar o bloco para tirar o produto do bot.
+**Câmeras:** três modelos da página Câmeras Inteligentes, com valor mensal por câmera e instalação e app inclusos: Externa 360° (R$ 44,90), Externa Fixa (R$ 39,90) e Interna (R$ 31,90). O cliente escolhe o modelo e a quantidade (até 4 por modelo) e pode combinar modelos. Também entende frases como "quero 2 internas" ou "uma pra garagem".
+
+**Nobreak:** Intelbras EFB 1201, R$ 19,90/mês.
 
 ## Pendências de negócio
 

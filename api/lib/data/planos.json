@@ -330,16 +330,52 @@
     "endereco": "Av. Brasil, 2530, Sala L, Ibirubá - RS"
   },
   "cameras": {
-    "id": "camera",
-    "nome": "Câmera Residencial",
-    "preco": null,
-    "maxQtd": 4,
-    "descricao": "Câmera Wi-Fi para monitorar sua casa pelo celular.",
-    "beneficios": [
-      "Imagens ao vivo pelo app",
-      "Funciona na sua internet Coprel"
+    "nome": "Câmeras Inteligentes",
+    "descricao": "Monitore sua casa pelo celular: imagens ao vivo, alerta de movimento e gravação em nuvem.",
+    "recursos": [
+      "Resolução HD",
+      "Detecção de movimento",
+      "Controle por aplicativo",
+      "Gravação em nuvem"
     ],
-    "confirmar": "Produto citado no site (página /cameras e promoção \"1 mês grátis na Câmera Residencial\"). Preço, gravação em nuvem e especificações NÃO foram confirmados: preencha preco e beneficios com os dados oficiais."
+    "nota": "Valores mensais por câmera, para quem tem internet Coprel Telecom. Instalação e aplicativo inclusos. Consulte a disponibilidade na sua cidade.",
+    "maxQtd": 4,
+    "modelos": [
+      {
+        "id": "cam360",
+        "nome": "Câmera Externa 360°",
+        "descricao": "Câmera externa inteligente Wi-Fi Full HD 360°",
+        "preco": 44.9,
+        "beneficios": [
+          "Visão 360°, sem pontos cegos",
+          "Imagens coloridas mesmo durante a noite",
+          "Proteção total contra chuva e poeira"
+        ]
+      },
+      {
+        "id": "camfixa",
+        "nome": "Câmera Externa Fixa",
+        "descricao": "Câmera externa inteligente Wi-Fi",
+        "preco": 39.9,
+        "beneficios": [
+          "Amplo campo de visão e imagens em alta definição",
+          "Sensor infravermelho de alta precisão",
+          "Armazenamento seguro em nuvem"
+        ]
+      },
+      {
+        "id": "caminterna",
+        "nome": "Câmera Interna",
+        "descricao": "Câmera interna inteligente Wi-Fi Full HD",
+        "preco": 31.9,
+        "beneficios": [
+          "Resolução Full HD com visão noturna",
+          "Áudio bidirecional: fale e ouça",
+          "Função Babá Eletrônica integrada"
+        ]
+      }
+    ],
+    "fonte": "copreltelecom.com.br — página Câmeras Inteligentes (captura de 10/12/2026)"
   },
   "nobreak": {
     "id": "nobreak",

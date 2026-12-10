@@ -196,3 +196,19 @@ test('no início: entende o pedido completo e não pergunta de novo', async () =
   const r = await t(s, 'me ajuda');
   assert.match(textos(r), /te explico/);
 });
+
+test('câmeras: catálogo, dúvida e escolha pelo jeito de falar', async () => {
+  let s = await nova();
+  await t(s, 'ver os planos');
+  let r = await t(s, 'câmeras');
+  assert.equal(s.node, 'catalogo_cat');
+  assert.match(textos(r), /Câmera Externa 360°\*? — R\$\s?44,90/);
+  assert.match(textos(r), /Câmera Interna\*? — R\$\s?31,90/);
+
+  s = await nova();
+  await t(s, 'contratar');
+  await t(s, 'casa');
+  r = await t(s, 'vocês tem câmera de segurança?');
+  assert.equal(s.node, 'cep');
+  assert.match(textos(r), /Externa Fixa — R\$\s?39,90/);
+});
